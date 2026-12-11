@@ -3,11 +3,13 @@
 # Copyright The HeimdallOS Authors.
 #
 # systemd-udevd: udevadm, which is also systemd-udevd, libudev, the udev helper programs and rules, and the compiled hardware database. systemd builds on musl upstream; libblkid and libkmod are loaded at run time, as systemd does by default.
+# On musl, systemd needs libucontext for its coroutines.
 
 FROM toolchain AS build
 COPY --from=util-linux / /
 COPY --from=libcap / /
 COPY --from=kmod / /
+COPY --from=libucontext / /
 ARG VERSION=262.2
 ARG SHA256=116432ee9dce9bfef4c7da7963c6de41899ab44197f2876ee99545707a5c7c1f
 ARG URL=https://github.com/systemd/systemd/archive/refs/tags/v${VERSION}.tar.gz

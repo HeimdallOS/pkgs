@@ -593,6 +593,7 @@ target "systemd-udevd" {
     "util-linux" = "target:util-linux"
     libcap = "target:libcap"
     kmod = "target:kmod"
+    libucontext = "target:libucontext"
   }
   tags       = tags("systemd-udevd")
   cache-from = cache_from("systemd-udevd")

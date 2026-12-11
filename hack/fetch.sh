@@ -17,7 +17,7 @@ dest="${3:-}"
 tmp="/tmp/fetch.$$"
 
 if command -v curl >/dev/null 2>&1; then
-  curl -fsSL --retry 5 --retry-delay 5 -o "${tmp}" "${url}"
+  curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors -o "${tmp}" "${url}"
 else
   wget -q -O "${tmp}" "${url}"
 fi

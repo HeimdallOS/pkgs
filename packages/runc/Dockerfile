@@ -8,7 +8,8 @@ FROM go AS build
 ARG VERSION=v1.6.0
 ARG SHA256=e3ee6cd56e1a7ce9c21620d9a3dd04c18211ba369a8bc958c4c546d41f580ed5
 ARG URL=https://github.com/opencontainers/runc/archive/refs/tags/${VERSION}.tar.gz
-ARG ARG LIBSECCOMP_SHA256=83b6085232d1588c379dc9b9cae47bb37407cf262e6e74993c61ba72d2a784dc
+ARG LIBSECCOMP_VERSION=2.6.0
+ARG LIBSECCOMP_SHA256=83b6085232d1588c379dc9b9cae47bb37407cf262e6e74993c61ba72d2a784dc
 RUN --mount=type=bind,from=hack,target=/hack /hack/fetch.sh "${URL}" "${SHA256}"
 WORKDIR /src
 RUN --mount=type=bind,from=hack,target=/hack <<EOT
