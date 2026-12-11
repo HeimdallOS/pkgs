@@ -16,6 +16,11 @@ set -eux
 ./configure ${CONFIGURE_FLAGS}
 make -j"$(nproc)"
 make DESTDIR=/out install
+# Install the igzip command as well when the library install leaves it out.
+if [ ! -e /out/usr/bin/igzip ]; then
+  make programs/igzip
+  ./libtool --mode=install install -D -m 0755 programs/igzip /out/usr/bin/igzip
+fi
 EOT
 RUN --mount=type=bind,from=hack,target=/hack /hack/finish.sh igzip "${VERSION}" BSD-3-Clause "${URL}"
 

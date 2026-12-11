@@ -594,6 +594,7 @@ target "systemd-udevd" {
     libcap = "target:libcap"
     kmod = "target:kmod"
     libucontext = "target:libucontext"
+    openssl = "target:openssl"
   }
   tags       = tags("systemd-udevd")
   cache-from = cache_from("systemd-udevd")

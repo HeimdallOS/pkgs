@@ -18,6 +18,13 @@ set -eux
   --enable-libipq --enable-nftables --disable-nfsynproxy --disable-static
 make -j"$(nproc)"
 make DESTDIR=/out install
+# The plain iptables and ip6tables commands use the nftables back end; the legacy
+# back end stays available under its -legacy names.
+cd /out/usr/bin 2>/dev/null || cd /out/usr/sbin
+for f in iptables iptables-restore iptables-save ip6tables ip6tables-restore ip6tables-save; do
+  ln -sf xtables-nft-multi "${f}"
+done
+rm -f iptables-xml iptables-apply ip6tables-apply
 EOT
 RUN --mount=type=bind,from=hack,target=/hack /hack/finish.sh iptables "${VERSION}" GPL-2.0-or-later "${URL}" "cpe:2.3:a:netfilter:iptables:${VERSION}:*:*:*:*:*:*:*"
 

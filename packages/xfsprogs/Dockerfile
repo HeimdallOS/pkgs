@@ -21,6 +21,10 @@ set -eux
 make -j"$(nproc)"
 make DESTDIR=/out install install-dev
 rm -f /out/usr/lib/libhandle.a /out/usr/lib/libhandle.so
+# The shell wrappers need a shell and tools the node does not have; keep the compiled programs.
+for f in fsck.xfs xfs_admin xfs_bmap xfs_freeze xfs_info xfs_metadump xfs_mkfile xfs_ncheck xfs_property xfs_protofile xfs_scrub_all; do
+  rm -f "/out/usr/bin/${f}" "/out/usr/sbin/${f}"
+done
 EOT
 RUN --mount=type=bind,from=hack,target=/hack /hack/finish.sh xfsprogs "${VERSION}" "GPL-2.0-only AND LGPL-2.1-only" "${URL}" "cpe:2.3:a:sgi:xfsprogs:${VERSION}:*:*:*:*:*:*:*"
 
