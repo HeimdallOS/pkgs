@@ -1,0 +1,31 @@
+# syntax=docker/dockerfile:1.12
+# SPDX-License-Identifier: Apache-2.0
+# Copyright The HeimdallOS Authors.
+#
+# LVM2 and device-mapper: lvm, dmsetup, libdevmapper and liblvm2cmd, with udev synchronisation and the device-mapper udev rules.
+
+FROM toolchain AS build
+COPY --from=libaio / /
+COPY --from=util-linux / /
+COPY --from=libcap / /
+COPY --from=systemd-udevd / /
+ARG VERSION=2.03.44
+ARG SHA256=42f829927d2d459f5733fcdb38a5bf2455a8b84072193092450a9c69d6596eca
+ARG URL=https://sourceware.org/pub/lvm2/LVM2.${VERSION}.tgz
+RUN --mount=type=bind,from=hack,target=/hack /hack/fetch.sh "${URL}" "${SHA256}"
+WORKDIR /src
+RUN <<EOT
+set -eux
+./configure --prefix=/usr --sbindir=/usr/bin --libdir=/usr/lib --libexecdir=/usr/libexec --sysconfdir=/etc \
+  --with-confdir=/etc --localstatedir=/var --disable-static_link --disable-readline --disable-selinux \
+  --enable-pkgconfig --enable-cmdlib --enable-udev_sync --enable-udev_rules --with-udevdir=/usr/lib/udev/rules.d \
+  --with-default-dm-run-dir=/run --with-default-run-dir=/run/lvm --with-default-locking-dir=/run/lock/lvm \
+  --with-thin=internal --with-cache=internal --with-vdo=internal --disable-dmeventd --disable-lvmpolld \
+  --disable-use-lvmpolld --disable-notify-dbus --disable-dbus-service --disable-nls --with-symvers=no
+make -j"$(nproc)"
+make DESTDIR=/out install
+EOT
+RUN --mount=type=bind,from=hack,target=/hack /hack/finish.sh lvm2 "${VERSION}" "GPL-2.0-only AND LGPL-2.1-only" "${URL}" "cpe:2.3:a:redhat:lvm2:${VERSION}:*:*:*:*:*:*:*"
+
+FROM scratch
+COPY --from=build /out /

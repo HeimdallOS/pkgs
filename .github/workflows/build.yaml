@@ -1,0 +1,159 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright The HeimdallOS Authors.
+#
+# Builds every package for amd64 and arm64, checks the assembled set, and
+# compares each package with the Sidero package of the same name. Pushes to
+# main publish the packages as ghcr.io/heimdallos/pkgs/<name>:<commit> and
+# :edge; a tag publishes :<tag>.
+#
+# Packages build one by one in dependency order, so that every package has
+# its own log and its own build time in the job summary. The GitHub Actions
+# cache keeps the result of every package, so a change rebuilds only the
+# package it touches and those built against it.
+name: build
+"on":
+  pull_request: {}
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  REGISTRY: ghcr.io/heimdallos/pkgs
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 300
+    permissions:
+      contents: read
+      packages: write
+    env:
+      PLATFORM: linux/${{ matrix.arch }}
+      CACHE_SCOPE: pkgs-${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: tag
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            echo "TAG=${GITHUB_REF_NAME}" >> "${GITHUB_ENV}"
+          else
+            echo "TAG=$(git rev-parse --short=12 HEAD)" >> "${GITHUB_ENV}"
+          fi
+      - uses: docker/setup-buildx-action@v3
+      - name: expose the GitHub Actions cache to BuildKit
+        uses: crazy-max/ghaction-github-runtime@v3
+      - name: install crane
+        run: |
+          case "${{ matrix.arch }}" in
+            amd64) archive=go-containerregistry_Linux_x86_64.tar.gz; sum=0ab7a1d6932a213aed964ce97666c3077fe691c8606413674a8b3e0b9ec4cda0 ;;
+            arm64) archive=go-containerregistry_Linux_arm64.tar.gz; sum=898c0cff975f898a33e8c4580bdafb0e7c02c7faa33374e946762f97c4ab7110 ;;
+          esac
+          curl -fsSL -o "${RUNNER_TEMP}/crane.tgz" "https://github.com/google/go-containerregistry/releases/download/v0.22.1/${archive}"
+          echo "${sum}  ${RUNNER_TEMP}/crane.tgz" | sha256sum -c -
+          tar -xzf "${RUNNER_TEMP}/crane.tgz" -C "${RUNNER_TEMP}" crane
+          echo "${RUNNER_TEMP}" >> "${GITHUB_PATH}"
+      - name: build the packages one by one
+        run: |
+          mkdir -p out
+          echo "| Package | Build time | Result |" > out/times.md
+          echo "|---|---:|---|" >> out/times.md
+          failed=0
+          for pkg in $(hack/build-order.sh); do
+            echo "::group::${pkg}"
+            start=$(date +%s)
+            if docker buildx bake --progress=plain --set "*.platform=${PLATFORM}" \
+                 --set "${pkg}.output=type=tar,dest=out/${pkg}.tar" "${pkg}"; then
+              result=ok
+            else
+              result=failed
+              failed=1
+            fi
+            echo "| ${pkg} | $(( $(date +%s) - start )) s | ${result} |" >> out/times.md
+            echo "::endgroup::"
+          done
+          cat out/times.md >> "${GITHUB_STEP_SUMMARY}"
+          exit "${failed}"
+      - name: check the assembled packages
+        run: docker buildx bake --progress=plain --set "*.platform=${PLATFORM}" smoke
+      - name: compare with the Sidero packages
+        if: always()
+        run: |
+          {
+            echo "## Files compared with ghcr.io/siderolabs/<package>:v1.15.0 (${PLATFORM})"
+            echo
+            echo "| Package | Only in Sidero | Only in ours |"
+            echo "|---|---:|---:|"
+          } > out/compare.md
+          for tar in out/*.tar; do
+            pkg="$(basename "${tar}" .tar)"
+            hack/compare-sidero.sh "${pkg}" "${tar}" > "out/${pkg}.diff"
+            missing=$(grep -c '^-[^-]' "out/${pkg}.diff" || true)
+            extra=$(grep -c '^+[^+]' "out/${pkg}.diff" || true)
+            echo "| ${pkg} | ${missing} | ${extra} |" >> out/compare.md
+          done
+          cat out/compare.md >> "${GITHUB_STEP_SUMMARY}"
+      - name: save the comparison and build times
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-${{ matrix.arch }}
+          path: |
+            out/*.diff
+            out/*.md
+          retention-days: 30
+      - name: log in to the registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: push the packages
+        if: github.event_name != 'pull_request'
+        run: |
+          TAG="${TAG}-${{ matrix.arch }}" docker buildx bake --progress=plain \
+            --set "*.platform=${PLATFORM}" --push default
+
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: join the architectures into one image per package
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            tag="${GITHUB_REF_NAME}"; extra=()
+          else
+            tag="$(git rev-parse --short=12 HEAD)"; extra=(--tag "${REGISTRY}/PKG:edge")
+          fi
+          for pkg in $(ls packages | grep -Ev '^(toolchain|go)$'); do
+            docker buildx imagetools create \
+              --tag "${REGISTRY}/${pkg}:${tag}" "${extra[@]/PKG/${pkg}}" \
+              "${REGISTRY}/${pkg}:${tag}-amd64" "${REGISTRY}/${pkg}:${tag}-arm64"
+          done
