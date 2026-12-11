@@ -16,17 +16,8 @@ WORKDIR /src
 RUN <<EOT
 set -eux
 meson setup build --prefix=/usr --sbindir=/usr/bin --libdir=/usr/lib --sysconfdir=/etc --buildtype=release \
-  -Dlibc=musl -Dmode=release -Dauto_features=disabled -Dstandalone-binaries=true -Dlink-udev-shared=false \
-  -Dblkid=enabled -Dkmod=enabled -Dacl=disabled -Dselinux=disabled -Dapparmor=disabled -Dseccomp=disabled \
-  -Dtests=false -Dinstall-tests=false -Dman=disabled -Dhtml=disabled -Dtranslations=false \
-  -Dsysusers=false -Dtmpfiles=false -Dhwdb=true -Dlogind=false -Dhostnamed=false -Dlocaled=false \
-  -Dtimedated=false -Dnetworkd=false -Dresolve=false -Dtimesyncd=false -Dmachined=false -Dportabled=false \
-  -Dimportd=disabled -Dhomed=disabled -Duserdb=false -Dnss-myhostname=false -Dnss-mymachines=disabled \
-  -Dnss-resolve=disabled -Dnss-systemd=false -Defi=false -Dbootloader=disabled -Dukify=disabled \
-  -Dsbat-distro=heimdallos -Dfirstboot=false -Drandomseed=false -Dbacklight=false -Drfkill=false \
-  -Dcoredump=false -Dpstore=false -Doomd=false -Dbinfmt=false -Dvconsole=false -Dquotacheck=false \
-  -Dsysext=false -Dhibernate=false -Dldconfig=false -Denvironment-d=false -Dxdg-autostart=false \
-  -Dcreate-log-dirs=false -Dmkdir-p=false
+  -Dlibc=musl -Dmode=release -Dauto_features=disabled -Dlink-udev-shared=false \
+  -Dblkid=enabled -Dkmod=enabled -Dtests=false -Dinstall-tests=false
 ninja -C build udevadm udev ata_id cdrom_id dmi_memory_id fido_id iocost mtd_probe scsi_id v4l_id
 mkdir -p /out/usr/bin /out/usr/lib/udev/rules.d /out/usr/include
 install -m 0755 build/udevadm /out/usr/bin/udevadm

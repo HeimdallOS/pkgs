@@ -12,7 +12,7 @@ RUN --mount=type=bind,from=hack,target=/hack /hack/fetch.sh "${URL}" "${SHA256}"
 WORKDIR /src
 RUN <<EOT
 set -eux
-./Configure --prefix=/usr --libdir=lib --openssldir=/etc/ssl shared no-tests no-docs no-static-engine
+./Configure --prefix=/usr --libdir=lib --openssldir=/etc/ssl shared no-tests no-docs
 make -j"$(nproc)"
 make DESTDIR=/out install_sw
 rm -rf /out/usr/bin /out/usr/lib/libcrypto.a /out/usr/lib/libssl.a

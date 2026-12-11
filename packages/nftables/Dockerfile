@@ -16,7 +16,7 @@ WORKDIR /src
 RUN <<EOT
 set -eux
 ./configure --prefix=/usr --sbindir=/usr/bin --libdir=/usr/lib --sysconfdir=/usr/etc --disable-static \
-  --with-json --without-cli --disable-man-doc --disable-python
+  --with-json --with-mini-gmp --without-xtables --without-cli --disable-man-doc --disable-python
 make -j"$(nproc)"
 make DESTDIR=/out install
 rm -rf /out/usr/share/nftables /out/usr/share/doc
