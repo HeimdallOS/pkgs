@@ -7,7 +7,7 @@
 # make push             build every package and push it to REGISTRY
 #
 # Builds run in BuildKit. Run them on a CI runner or a build pod, not on a
-# laptop: the full set compiles for about an hour on four cores.
+# laptop.
 
 REGISTRY ?= ghcr.io/heimdallos/pkgs
 TAG ?= $(shell git describe --tags --always --dirty)

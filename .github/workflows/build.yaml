@@ -1,10 +1,14 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright The HeimdallOS Authors.
 #
-# Builds every package for amd64 and arm64, checks the assembled set, and
-# compares each package with the Sidero package of the same name. Pushes to
-# main publish the packages as ghcr.io/heimdallos/pkgs/<name>:<commit> and
-# :edge; a tag publishes :<tag>.
+# Builds every package for amd64, checks the assembled set, and compares each
+# package with the Sidero package of the same name. Pushes to main publish the
+# packages as ghcr.io/heimdallos/pkgs/<name>:<commit> and :edge; a tag
+# publishes :<tag>.
+#
+# Packages build on our self-hosted runners, like every other HeimdallOS
+# build. They are amd64 machines, so arm64 packages wait for an arm64 runner;
+# see docs/design/0004-own-package-base.md in HeimdallOS/heimdall.
 #
 # Packages build one by one in dependency order, so that every package has
 # its own log and its own build time in the job summary. The GitHub Actions
@@ -29,12 +33,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - arch: amd64
-            runner: ubuntu-24.04
-          - arch: arm64
-            runner: ubuntu-24.04-arm
-    runs-on: ${{ matrix.runner }}
+        arch: [amd64]
+    runs-on: [self-hosted, heimdall, kvm]
     timeout-minutes: 300
     permissions:
       contents: read
@@ -53,15 +53,18 @@ jobs:
           else
             echo "TAG=$(git rev-parse --short=12 HEAD)" >> "${GITHUB_ENV}"
           fi
+      # A builder of its own for this job, removed when the job ends, so the
+      # 80 GB disk of the runner keeps no build cache; the cache lives in
+      # the GitHub Actions cache instead.
       - uses: docker/setup-buildx-action@v3
+        with:
+          cleanup: true
       - name: expose the GitHub Actions cache to BuildKit
         uses: crazy-max/ghaction-github-runtime@v3
       - name: install crane
         run: |
-          case "${{ matrix.arch }}" in
-            amd64) archive=go-containerregistry_Linux_x86_64.tar.gz; sum=0ab7a1d6932a213aed964ce97666c3077fe691c8606413674a8b3e0b9ec4cda0 ;;
-            arm64) archive=go-containerregistry_Linux_arm64.tar.gz; sum=898c0cff975f898a33e8c4580bdafb0e7c02c7faa33374e946762f97c4ab7110 ;;
-          esac
+          archive=go-containerregistry_Linux_x86_64.tar.gz
+          sum=0ab7a1d6932a213aed964ce97666c3077fe691c8606413674a8b3e0b9ec4cda0
           curl -fsSL -o "${RUNNER_TEMP}/crane.tgz" "https://github.com/google/go-containerregistry/releases/download/v0.22.1/${archive}"
           echo "${sum}  ${RUNNER_TEMP}/crane.tgz" | sha256sum -c -
           tar -xzf "${RUNNER_TEMP}/crane.tgz" -C "${RUNNER_TEMP}" crane
@@ -145,7 +148,7 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: join the architectures into one image per package
+      - name: tag one image per package
         run: |
           if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
             tag="${GITHUB_REF_NAME}"; extra=()
@@ -155,5 +158,5 @@ jobs:
           for pkg in $(ls packages | grep -Ev '^(toolchain|go)$'); do
             docker buildx imagetools create \
               --tag "${REGISTRY}/${pkg}:${tag}" "${extra[@]/PKG/${pkg}}" \
-              "${REGISTRY}/${pkg}:${tag}-amd64" "${REGISTRY}/${pkg}:${tag}-arm64"
+              "${REGISTRY}/${pkg}:${tag}-amd64"
           done
