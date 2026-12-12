@@ -16,7 +16,7 @@ cd libraries/libapparmor
 ./configure --prefix=/usr --libdir=/usr/lib --disable-man-pages --without-python --without-perl --without-ruby --enable-static --disable-shared
 make -j"$(nproc)" -C src
 cd ../../parser
-make -j"$(nproc)" LANGS= USE_SYSTEM=0 DISTRO=unknown LDFLAGS="${LDFLAGS} -static-libstdc++" apparmor_parser
+make -j"$(nproc)" LANGS= DISTRO=unknown LDFLAGS="${LDFLAGS} -static-libstdc++" apparmor_parser
 mkdir -p /out/usr/bin /out/etc/apparmor /out/etc/apparmor.d/abi
 install -m 0755 apparmor_parser /out/usr/bin/apparmor_parser
 install -m 0644 parser.conf /out/etc/apparmor/parser.conf

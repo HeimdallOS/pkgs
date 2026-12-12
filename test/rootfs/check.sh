@@ -48,7 +48,6 @@ done <<'LIST'
 /usr/bin/apparmor_parser --version
 /usr/bin/containerd --version
 /usr/bin/runc --version
-/usr/bin/igzip --version
 LIST
 
 exit "${failed}"

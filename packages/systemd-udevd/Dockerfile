@@ -21,14 +21,15 @@ set -eux
 meson setup build --prefix=/usr --sbindir=/usr/bin --libdir=/usr/lib --sysconfdir=/etc --buildtype=release \
   -Dlibc=musl -Dmode=release -Dauto_features=disabled -Dlink-udev-shared=false \
   -Dblkid=enabled -Dkmod=enabled -Dtests=false -Dinstall-tests=false
-ninja -C build udevadm udev ata_id cdrom_id dmi_memory_id fido_id iocost mtd_probe scsi_id v4l_id
+libudev="$(ninja -C build -t targets all | grep -o '^libudev\.so\.1\.[0-9.]*[0-9]' | head -n1)"
+ninja -C build "${libudev}" udevadm udev ata_id cdrom_id dmi_memory_id fido_id iocost mtd_probe scsi_id v4l_id
 mkdir -p /out/usr/bin /out/usr/lib/udev/rules.d /out/usr/include
 install -m 0755 build/udevadm /out/usr/bin/udevadm
 ln -s udevadm /out/usr/bin/systemd-udevd
 for p in ata_id cdrom_id dmi_memory_id fido_id iocost mtd_probe scsi_id v4l_id; do
   install -m 0755 "build/$p" "/out/usr/lib/udev/$p"
 done
-lib="$(cd build && ls libudev.so.1.*.* | head -n1)"
+lib="${libudev}"
 install -m 0755 "build/${lib}" "/out/usr/lib/${lib}"
 ln -s "${lib}" /out/usr/lib/libudev.so.1
 ln -s libudev.so.1 /out/usr/lib/libudev.so
