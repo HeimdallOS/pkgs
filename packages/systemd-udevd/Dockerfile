@@ -22,7 +22,7 @@ meson setup build --prefix=/usr --sbindir=/usr/bin --libdir=/usr/lib --sysconfdi
   -Dlibc=musl -Dmode=release -Dauto_features=disabled -Dlink-udev-shared=false \
   -Dblkid=enabled -Dkmod=enabled -Dtests=false -Dinstall-tests=false
 libudev="$(ninja -C build -t targets all | grep -o '^libudev\.so\.1\.[0-9.]*[0-9]' | head -n1)"
-ninja -C build "${libudev}" udevadm udev ata_id cdrom_id dmi_memory_id fido_id iocost mtd_probe scsi_id v4l_id
+ninja -C build "${libudev}" src/libudev/libudev.pc udevadm udev ata_id cdrom_id dmi_memory_id fido_id iocost mtd_probe scsi_id v4l_id
 mkdir -p /out/usr/bin /out/usr/lib/udev/rules.d /out/usr/include
 install -m 0755 build/udevadm /out/usr/bin/udevadm
 ln -s udevadm /out/usr/bin/systemd-udevd

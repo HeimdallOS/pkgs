@@ -17,7 +17,7 @@ cd libraries/libapparmor
 make -j"$(nproc)" -C src
 cd ../../parser
 make -j"$(nproc)" LANGS= DISTRO=unknown LDFLAGS="${LDFLAGS} -static-libstdc++" apparmor_parser
-mkdir -p /out/usr/bin /out/etc/apparmor /out/etc/apparmor.d/abi
+mkdir -p /out/usr/bin /out/etc/apparmor /out/etc/apparmor.d/abi /out/etc/apparmor.d/disable
 install -m 0755 apparmor_parser /out/usr/bin/apparmor_parser
 install -m 0644 parser.conf /out/etc/apparmor/parser.conf
 install -m 0644 ../profiles/apparmor.d/abi/3.0 /out/etc/apparmor.d/abi/3.0
