@@ -41,7 +41,7 @@ for r in rules.d/*.rules build/rules.d/*.rules; do
 done
 mkdir -p /tmp/hwdb/usr/lib/udev/hwdb.d
 cp hwdb.d/*.hwdb /tmp/hwdb/usr/lib/udev/hwdb.d/
-build/udevadm hwdb --update --root /tmp/hwdb
+build/udevadm hwdb --update --usr --root /tmp/hwdb
 install -m 0444 /tmp/hwdb/usr/lib/udev/hwdb.bin /out/usr/lib/udev/hwdb.bin
 EOT
 RUN --mount=type=bind,from=hack,target=/hack SPDX_NAME=systemd /hack/finish.sh systemd-udevd "${VERSION}" "GPL-2.0-or-later AND LGPL-2.1-or-later" "${URL}" "cpe:2.3:a:systemd_project:systemd:${VERSION}:*:*:*:*:*:*:*"
