@@ -17,16 +17,15 @@ Today HeimdallOS can be built on either set. `make BASE=sidero` uses the package
 
 ## Building
 
-Builds run in BuildKit and take about an hour for the full set on four cores, so run them in CI or in a build pod rather than on a laptop.
+Builds run in BuildKit. Run them on a HeimdallOS CI runner or in a build pod, not on a laptop.
 
 ```sh
 make                       # every package, for linux/amd64
 make e2fsprogs             # one package and the packages it needs
 make smoke                 # check the assembled set
-make PLATFORM=linux/arm64  # the same for arm64
 ```
 
-The `build` workflow builds both architectures on every pull request, checks the assembled set, compares each package with the Sidero package and writes the build time of each package to the job summary. A push to `main` publishes every package as `ghcr.io/heimdallos/pkgs/<name>:<commit>` and `:edge`; a tag `vX.Y.Z` publishes `:vX.Y.Z`.
+The `build` workflow runs on our self-hosted runners. On every pull request it builds every package for amd64, checks the assembled set, compares each package with the Sidero package and writes the build time of each package to the job summary. A push to `main` publishes every package as `ghcr.io/heimdallos/pkgs/<name>:<commit>` and `:edge`; a tag `vX.Y.Z` publishes `:vX.Y.Z`.
 
 ## How a recipe is written
 
