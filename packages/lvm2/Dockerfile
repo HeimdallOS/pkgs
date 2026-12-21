@@ -16,6 +16,10 @@ RUN --mount=type=bind,from=hack,target=/hack /hack/fetch.sh "${URL}" "${SHA256}"
 WORKDIR /src
 RUN <<EOT
 set -eux
+# musl declares stdin, stdout and stderr as constants, so reopen the streams
+# on /dev/null instead of assigning new ones.
+sed -i -E 's/\((stdin|stdout|stderr) = fopen\(_PATH_DEVNULL, ("[rw]")\)\)/(freopen(_PATH_DEVNULL, \2, \1))/' tools/lvmcmdline.c
+test "$(grep -cE 'freopen\(_PATH_DEVNULL, "[rw]", std(in|out|err)\)' tools/lvmcmdline.c)" -eq 3
 ./configure --prefix=/usr --sbindir=/usr/bin --libdir=/usr/lib --libexecdir=/usr/libexec --sysconfdir=/etc \
   --with-confdir=/etc --localstatedir=/var --disable-static_link --disable-readline --disable-selinux \
   --enable-pkgconfig --enable-cmdlib --enable-udev_sync --enable-udev_rules --with-udevdir=/usr/lib/udev/rules.d \
