@@ -24,6 +24,8 @@ done < <(find "${ROOT}/usr" "${ROOT}/opt" -type f -print0)
 
 echo "== programs"
 while read -r cmd; do
+  # Only amd64 nodes have igzip.
+  [[ "${cmd}" != /usr/bin/igzip* || "$(uname -m)" == x86_64 ]] || continue
   if out="$(chroot "${ROOT}" ${cmd} 2>&1)"; then
     echo "ok   ${cmd}: $(head -n1 <<<"${out}")"
   else

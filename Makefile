@@ -12,6 +12,7 @@
 REGISTRY ?= ghcr.io/heimdallos/pkgs
 TAG ?= $(shell git describe --tags --always --dirty)
 PLATFORM ?= linux/amd64
+export PLATFORM
 
 BAKE = REGISTRY=$(REGISTRY) TAG=$(TAG) docker buildx bake --set '*.platform=$(PLATFORM)'
 PACKAGES := $(notdir $(filter-out packages/toolchain packages/go,$(wildcard packages/*)))

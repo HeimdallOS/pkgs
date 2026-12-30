@@ -21,11 +21,12 @@ Builds run in BuildKit. Run them on a HeimdallOS CI runner or in a build pod, no
 
 ```sh
 make                       # every package, for linux/amd64
+make PLATFORM=linux/arm64  # every package, for linux/arm64
 make e2fsprogs             # one package and the packages it needs
 make smoke                 # check the assembled set
 ```
 
-The `build` workflow runs on our self-hosted runners. On every pull request it builds every package for amd64, checks the assembled set, compares each package with the Sidero package and writes the build time of each package to the job summary. A push to `main` publishes every package as `ghcr.io/heimdallos/pkgs/<name>:<commit>` and `:edge`; a tag `vX.Y.Z` publishes `:vX.Y.Z`.
+The `build` workflow builds for amd64 on our self-hosted runners and for arm64 on the arm64 runners of GitHub. On every pull request it builds every package for both, checks the assembled set, compares each package with the Sidero package and writes the build time of each package to the job summary. A push to `main` publishes every package as `ghcr.io/heimdallos/pkgs/<name>:<commit>` and `:edge`; a tag `vX.Y.Z` publishes `:vX.Y.Z`.
 
 ## How a recipe is written
 

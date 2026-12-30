@@ -8,6 +8,11 @@
 # of the assembled tree, so the check uses our C library and our libraries
 # only.
 
+# Only amd64 nodes have igzip.
+FROM igzip AS igzip-amd64
+FROM scratch AS igzip-arm64
+FROM igzip-${TARGETARCH} AS igzip-files
+
 FROM scratch AS rootfs
 COPY --from=fhs / /
 COPY --from=musl / /
@@ -30,7 +35,7 @@ COPY --from=libucontext / /
 COPY --from=libsepol / /
 COPY --from=libselinux / /
 COPY --from=libarchive / /
-COPY --from=igzip / /
+COPY --from=igzip-files / /
 COPY --from=util-linux /usr/lib /usr/lib
 COPY --from=e2fsprogs / /
 COPY --from=xfsprogs / /
