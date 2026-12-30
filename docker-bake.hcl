@@ -14,6 +14,12 @@ variable "TAG" {
   default = "dev"
 }
 
+# PLATFORM is the platform the caller builds for with `--set *.platform=`. Only
+# amd64 nodes have igzip, so an arm64 build leaves that package out.
+variable "PLATFORM" {
+  default = "linux/amd64"
+}
+
 # Alpine provides the compilers and build tools, never a file of a package.
 variable "ALPINE_IMAGE" {
   default = "docker.io/library/alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc"
@@ -41,7 +47,7 @@ function "cache_to" {
 }
 
 group "default" {
-  targets = [
+  targets = concat([
     "apparmor",
     "ca-certificates",
     "cni",
@@ -51,7 +57,6 @@ group "default" {
     "e2fsprogs",
     "fhs",
     "flannel-cni",
-    "igzip",
     "iptables",
     "kmod",
     "libaio",
@@ -80,7 +85,7 @@ group "default" {
     "xfsprogs",
     "zlib",
     "zstd",
-  ]
+  ], PLATFORM == "linux/arm64" ? [] : ["igzip"])
 }
 
 target "apparmor" {
@@ -677,7 +682,7 @@ target "zstd" {
 target "smoke" {
   context = "test/rootfs"
   target  = "smoke"
-  contexts = {
+  contexts = merge({
     apparmor = "target:apparmor"
     "ca-certificates" = "target:ca-certificates"
     cni = "target:cni"
@@ -687,7 +692,6 @@ target "smoke" {
     e2fsprogs = "target:e2fsprogs"
     fhs = "target:fhs"
     "flannel-cni" = "target:flannel-cni"
-    igzip = "target:igzip"
     iptables = "target:iptables"
     kmod = "target:kmod"
     libaio = "target:libaio"
@@ -717,6 +721,6 @@ target "smoke" {
     zlib = "target:zlib"
     zstd = "target:zstd"
     toolchain = "target:toolchain"
-  }
+  }, PLATFORM == "linux/arm64" ? {} : { igzip = "target:igzip" })
   output = ["type=cacheonly"]
 }

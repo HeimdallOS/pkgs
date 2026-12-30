@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright The HeimdallOS Authors.
 #
-# Builds every package for amd64, checks the assembled set, and compares each
-# package with the Sidero package of the same name. Pushes to main publish the
-# packages as ghcr.io/heimdallos/pkgs/<name>:<commit> and :edge; a tag
-# publishes :<tag>.
+# Builds every package for amd64 and arm64, checks the assembled set, and
+# compares each package with the Sidero package of the same name. Pushes to
+# main publish the packages as ghcr.io/heimdallos/pkgs/<name>:<commit> and
+# :edge; a tag publishes :<tag>.
 #
-# Packages build on our self-hosted runners, like every other HeimdallOS
-# build. They are amd64 machines, so arm64 packages wait for an arm64 runner;
-# see docs/design/0004-own-package-base.md in HeimdallOS/heimdall.
+# amd64 packages build on our self-hosted runners, like every other HeimdallOS
+# build. Those are amd64 machines, so arm64 packages build on the arm64
+# runners of GitHub, which are free for public repositories.
 #
 # Packages build one by one in dependency order, so that every package has
 # its own log and its own build time in the job summary. The GitHub Actions
@@ -33,8 +33,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arch: [amd64]
-    runs-on: [self-hosted, heimdall, kvm]
+        arch: [amd64, arm64]
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || fromJSON('["self-hosted", "heimdall", "kvm"]') }}
     timeout-minutes: 300
     permissions:
       contents: read
@@ -63,8 +63,11 @@ jobs:
         uses: crazy-max/ghaction-github-runtime@v3
       - name: install crane
         run: |
-          archive=go-containerregistry_Linux_x86_64.tar.gz
-          sum=0ab7a1d6932a213aed964ce97666c3077fe691c8606413674a8b3e0b9ec4cda0
+          case "$(uname -m)" in
+            x86_64) sum=0ab7a1d6932a213aed964ce97666c3077fe691c8606413674a8b3e0b9ec4cda0; arch=x86_64 ;;
+            aarch64) sum=898c0cff975f898a33e8c4580bdafb0e7c02c7faa33374e946762f97c4ab7110; arch=arm64 ;;
+          esac
+          archive="go-containerregistry_Linux_${arch}.tar.gz"
           curl -fsSL -o "${RUNNER_TEMP}/crane.tgz" "https://github.com/google/go-containerregistry/releases/download/v0.22.1/${archive}"
           echo "${sum}  ${RUNNER_TEMP}/crane.tgz" | sha256sum -c -
           tar -xzf "${RUNNER_TEMP}/crane.tgz" -C "${RUNNER_TEMP}" crane
@@ -156,7 +159,10 @@ jobs:
             tag="$(git rev-parse --short=12 HEAD)"; extra=(--tag "${REGISTRY}/PKG:edge")
           fi
           for pkg in $(ls packages | grep -Ev '^(toolchain|go)$'); do
+            images=("${REGISTRY}/${pkg}:${tag}-amd64")
+            # Only amd64 nodes have igzip.
+            [[ "${pkg}" == igzip ]] || images+=("${REGISTRY}/${pkg}:${tag}-arm64")
             docker buildx imagetools create \
               --tag "${REGISTRY}/${pkg}:${tag}" "${extra[@]/PKG/${pkg}}" \
-              "${REGISTRY}/${pkg}:${tag}-amd64"
+              "${images[@]}"
           done
