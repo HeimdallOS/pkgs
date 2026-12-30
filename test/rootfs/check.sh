@@ -40,6 +40,7 @@ done <<'LIST'
 /usr/bin/cryptsetup --version
 /usr/bin/veritysetup --version
 /usr/bin/mdadm --version
+/usr/bin/lvm lvmconfig --type default devices/dir
 /usr/bin/iptables-legacy --version
 /usr/bin/iptables-nft --version
 /usr/bin/nft --version
