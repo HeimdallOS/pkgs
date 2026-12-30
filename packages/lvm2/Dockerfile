@@ -20,6 +20,11 @@ set -eux
 # on /dev/null instead of assigning new ones.
 sed -i -E 's/\((stdin|stdout|stderr) = fopen\(_PATH_DEVNULL, ("[rw]")\)\)/(freopen(_PATH_DEVNULL, \2, \1))/' tools/lvmcmdline.c
 test "$(grep -cE 'freopen\(_PATH_DEVNULL, "[rw]", std(in|out|err)\)' tools/lvmcmdline.c)" -eq 3
+# At start-up lvm also replaces stdin and stdout with streams of its own
+# buffer size, by writing to those constants. They are read-only, so every
+# command except `lvm version` crashed. Keep the streams of the C library.
+sed -i -E 's/^(\tif \()(set_buffering)$/\10 \&\& \2/' lib/commands/toolcontext.c
+test "$(grep -c '^\sif (0 && set_buffering$' lib/commands/toolcontext.c)" -eq 1
 ./configure --prefix=/usr --sbindir=/usr/bin --libdir=/usr/lib --libexecdir=/usr/libexec --sysconfdir=/etc \
   --with-confdir=/etc --localstatedir=/var --disable-static_link --disable-readline --disable-selinux \
   --enable-pkgconfig --enable-cmdlib --enable-udev_sync --enable-udev_rules --with-udevdir=/usr/lib/udev/rules.d \
@@ -28,6 +33,11 @@ test "$(grep -cE 'freopen\(_PATH_DEVNULL, "[rw]", std(in|out|err)\)' tools/lvmcm
   --disable-use-lvmpolld --disable-notify-dbus --disable-dbus-service --disable-nls --with-symvers=no
 make -j"$(nproc)"
 make DESTDIR=/out install
+# machined activates volume groups itself, with the same pvscan --vgonline
+# call as this rule. Only the first caller learns that a group is complete,
+# and the rule then runs systemd-run, which a node does not have, so with the
+# rule in place no volume group would be activated at boot.
+rm /out/usr/lib/udev/rules.d/69-dm-lvm.rules
 EOT
 RUN --mount=type=bind,from=hack,target=/hack /hack/finish.sh lvm2 "${VERSION}" "GPL-2.0-only AND LGPL-2.1-only" "${URL}" "cpe:2.3:a:redhat:lvm2:${VERSION}:*:*:*:*:*:*:*"
 

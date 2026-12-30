@@ -23,6 +23,11 @@ while IFS= read -r -d '' file; do
 done < <(find "${ROOT}/usr" "${ROOT}/opt" -type f -print0)
 
 echo "== programs"
+# lvm reads these files at start-up, and there is no procfs in the root filesystem here.
+mkdir -p "${ROOT}/proc"
+for file in devices mounts; do
+  cat "/proc/${file}" > "${ROOT}/proc/${file}"
+done
 while read -r cmd; do
   if out="$(chroot "${ROOT}" ${cmd} 2>&1)"; then
     echo "ok   ${cmd}: $(head -n1 <<<"${out}")"
@@ -40,6 +45,7 @@ done <<'LIST'
 /usr/bin/cryptsetup --version
 /usr/bin/veritysetup --version
 /usr/bin/mdadm --version
+/usr/bin/lvm lvmconfig --driverloaded n --type default devices/dir
 /usr/bin/iptables-legacy --version
 /usr/bin/iptables-nft --version
 /usr/bin/nft --version
@@ -50,5 +56,6 @@ done <<'LIST'
 /usr/bin/runc --version
 /usr/bin/igzip --version
 LIST
+rm "${ROOT}/proc/devices" "${ROOT}/proc/mounts"
 
 exit "${failed}"
