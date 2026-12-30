@@ -58,6 +58,8 @@ group "default" {
     "libarchive",
     "libattr",
     "libcap",
+    "libgcrypt",
+    "libgpg-error",
     "libinih",
     "libjansson",
     "libjson-c",
@@ -151,7 +153,8 @@ target "cryptsetup" {
     lvm2 = "target:lvm2"
     "libjson-c" = "target:libjson-c"
     libpopt = "target:libpopt"
-    openssl = "target:openssl"
+    "libgpg-error" = "target:libgpg-error"
+    libgcrypt = "target:libgcrypt"
     libcap = "target:libcap"
     "systemd-udevd" = "target:systemd-udevd"
     libaio = "target:libaio"
@@ -268,7 +271,6 @@ target "kmod" {
   contexts = {
     hack = "./hack"
     toolchain = "target:toolchain"
-    openssl = "target:openssl"
   }
   tags       = tags("kmod")
   cache-from = cache_from("kmod")
@@ -299,7 +301,6 @@ target "libarchive" {
     toolchain = "target:toolchain"
     zlib = "target:zlib"
     zstd = "target:zstd"
-    openssl = "target:openssl"
   }
   tags       = tags("libarchive")
   cache-from = cache_from("libarchive")
@@ -332,6 +333,35 @@ target "libcap" {
   tags       = tags("libcap")
   cache-from = cache_from("libcap")
   cache-to   = cache_to("libcap")
+}
+
+target "libgcrypt" {
+  context    = "packages/libgcrypt"
+  args = {
+    ALPINE_IMAGE = ALPINE_IMAGE
+  }
+  contexts = {
+    hack = "./hack"
+    toolchain = "target:toolchain"
+    "libgpg-error" = "target:libgpg-error"
+  }
+  tags       = tags("libgcrypt")
+  cache-from = cache_from("libgcrypt")
+  cache-to   = cache_to("libgcrypt")
+}
+
+target "libgpg-error" {
+  context    = "packages/libgpg-error"
+  args = {
+    ALPINE_IMAGE = ALPINE_IMAGE
+  }
+  contexts = {
+    hack = "./hack"
+    toolchain = "target:toolchain"
+  }
+  tags       = tags("libgpg-error")
+  cache-from = cache_from("libgpg-error")
+  cache-to   = cache_to("libgpg-error")
 }
 
 target "libinih" {
@@ -594,7 +624,6 @@ target "systemd-udevd" {
     libcap = "target:libcap"
     kmod = "target:kmod"
     libucontext = "target:libucontext"
-    openssl = "target:openssl"
   }
   tags       = tags("systemd-udevd")
   cache-from = cache_from("systemd-udevd")
@@ -694,6 +723,8 @@ target "smoke" {
     libarchive = "target:libarchive"
     libattr = "target:libattr"
     libcap = "target:libcap"
+    libgcrypt = "target:libgcrypt"
+    "libgpg-error" = "target:libgpg-error"
     libinih = "target:libinih"
     libjansson = "target:libjansson"
     "libjson-c" = "target:libjson-c"
@@ -708,7 +739,6 @@ target "smoke" {
     mdadm = "target:mdadm"
     musl = "target:musl"
     nftables = "target:nftables"
-    openssl = "target:openssl"
     pcre2 = "target:pcre2"
     runc = "target:runc"
     "systemd-udevd" = "target:systemd-udevd"

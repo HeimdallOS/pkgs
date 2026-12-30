@@ -12,7 +12,7 @@ Today HeimdallOS can be built on either set. `make BASE=sidero` uses the package
 | `packages/toolchain` | The build environment: Alpine's compilers with our own musl laid over Alpine's |
 | `packages/go` | The build environment with Go, for containerd, runc and the CNI plugins |
 | `docker-bake.hcl` | Which package builds against which; `docker buildx bake` reads it |
-| `test/rootfs` | Assembles the packages as the root filesystem does and checks that every program finds its libraries and starts |
+| `test/rootfs` | Assembles the packages as the root filesystem does and checks that every program finds its libraries and starts, and that our cryptsetup and the OpenSSL build of the current releases open each other's LUKS2 volumes |
 | `hack/compare-sidero.sh` | Lists the files of one of our packages next to the files of the Sidero package of the same name |
 
 ## Building
