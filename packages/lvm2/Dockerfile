@@ -28,6 +28,11 @@ test "$(grep -cE 'freopen\(_PATH_DEVNULL, "[rw]", std(in|out|err)\)' tools/lvmcm
   --disable-use-lvmpolld --disable-notify-dbus --disable-dbus-service --disable-nls --with-symvers=no
 make -j"$(nproc)"
 make DESTDIR=/out install
+# machined activates volume groups itself, with the same pvscan --vgonline
+# call as this rule. Only the first caller learns that a group is complete,
+# and the rule then runs systemd-run, which a node does not have, so with the
+# rule in place no volume group would be activated at boot.
+rm /out/usr/lib/udev/rules.d/69-dm-lvm.rules
 EOT
 RUN --mount=type=bind,from=hack,target=/hack /hack/finish.sh lvm2 "${VERSION}" "GPL-2.0-only AND LGPL-2.1-only" "${URL}" "cpe:2.3:a:redhat:lvm2:${VERSION}:*:*:*:*:*:*:*"
 
